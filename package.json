@@ -1,0 +1,12 @@
+{
+  "name": "cfg-pda-converter",
+  "version": "1.0.0",
+  "description": "CFG to PDA Converter with visualization",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.22.1"
+  }
+}

@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CFG ↔️ PDA Converter</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/converter.css">
+</head>
+<body>
+<header class="app-header">
+  <a href="/" class="logo">
+    <span class="logo-cfg">CFG</span>
+    <span class="logo-arr">↔️</span>
+    <span class="logo-pda">PDA</span>
+  </a>
+
+  <div class="mode-tabs">
+    <button class="mode-tab active" id="tab-cfg">CFG → PDA</button>
+    <button class="mode-tab" id="tab-pda">PDA → CFG</button>
+  </div>
+
+  <div class="header-right">
+    <span class="hdr-badge">Theory of Computation</span>
+    <a href="/" class="nav-back">← Home</a>
+  </div>
+</header>
+
+<div class="app-layout" id="app">
+  <aside class="panel panel-left">
+    <div class="panel-head">
+      <span class="ph-icon">✏️</span>
+      <span class="ph-title" id="left-title">Context-Free Grammar</span>
+    </div>
+
+    <div class="input-body" id="cfg-form">
+
+      <div class="field-group">
+        <label class="field-label">Grammar Rules</label>
+        <p class="field-hint">One rule per line. Use <code>→</code> or <code>-></code> and <code>|</code> for alternatives. The system auto-converts to GNF if needed.</p>
+        <textarea id="cfg-input" class="code-area" rows="7" spellcheck="false" placeholder="S → aSb | ε&#10;A → aA | a">S → aSb | ε</textarea>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label">Start Symbol</label>
+        <input id="cfg-start" class="text-input" type="text" value="S" maxlength="10" />
+      </div>
+
+      <!-- Inline validation error display -->
+      <div id="grammar-errors" class="grammar-error-box hidden"></div>
+
+      <div class="examples-row">
+        <span class="ex-label">Examples:</span>
+        <button class="ex-btn" data-ex="anbn">aⁿbⁿ</button>
+        <button class="ex-btn" data-ex="palindrome">Palindrome</button>
+        <button class="ex-btn" data-ex="anb2n">aⁿb²ⁿ</button>
+        <button class="ex-btn" data-ex="anbncmdm">aⁿbⁿcᵐdᵐ</button>
+        <button class="ex-btn" data-ex="gnf_simple">GNF Direct</button>
+      </div>
+
+      <button class="convert-btn" id="cvt-btn">
+        <span>Convert → PDA</span>
+        <span class="btn-arr">→</span>
+      </button>
+
+      <div>
+        <button class="secondary-btn" id="viz-string-btn" disabled>
+          <span>Visualize String</span>
+          <span class="btn-arr">→</span>
+        </button>
+        <p class="field-hint" id="viz-string-hint" style="margin-top: 8px;">Convert a grammar first, then test any input string on the generated PDA.</p>
+      </div>
+    </div>
+
+    <div class="input-body hidden" id="pda-form">
+      <div class="field-group">
+        <label class="field-label">States <span class="field-hint-inline">(comma-separated)</span></label>
+        <input id="pda-states" class="text-input" type="text" value="q0, q1, q2" />
+      </div>
+      <div class="field-row">
+        <div class="field-group half">
+          <label class="field-label">Input Σ</label>
+          <input id="pda-sigma" class="text-input" type="text" value="a, b" />
+        </div>
+        <div class="field-group half">
+          <label class="field-label">Stack Γ</label>
+          <input id="pda-gamma" class="text-input" type="text" value="Z, A, B" />
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field-group half">
+          <label class="field-label">Start State</label>
+          <input id="pda-start" class="text-input" type="text" value="q0" />
+        </div>
+        <div class="field-group half">
+          <label class="field-label">Stack Start</label>
+          <input id="pda-stack" class="text-input" type="text" value="Z" />
+        </div>
+      </div>
+      <div class="field-group">
+        <label class="field-label">Accept States</label>
+        <input id="pda-accept" class="text-input" type="text" value="q2" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">Transitions</label>
+        <p class="field-hint">Format: <code>state, input, stackTop → nextState, stackPush</code></p>
+        <textarea id="pda-trans" class="code-area" rows="8" spellcheck="false" placeholder="q0, ε, ε → q1, AZ&#10;q1, a, A → q1, AA&#10;q1, b, A → q2, ε">q0, ε, ε → q1, AZ
+q1, a, A → q1, AA
+q1, b, A → q1, ε
+q1, ε, Z → q2, ε</textarea>
+      </div>
+
+      <div class="examples-row">
+        <span class="ex-label">Examples:</span>
+        <button class="ex-btn" data-pda-ex="anbn">aⁿbⁿ PDA</button>
+      </div>
+
+      <button class="convert-btn" id="cvt-pda-btn">
+        <span>Convert to CFG</span>
+        <span class="btn-arr">→</span>
+      </button>
+    </div>
+  </aside>
+
+  <main class="panel panel-center">
+    <div class="panel-head">
+      <span class="ph-icon">🔭</span>
+      <span class="ph-title">Visual Representation</span>
+      <div class="viz-tabs" id="viz-tabs">
+        <button class="viz-tab active" data-view="diagram">Diagram</button>
+        <button class="viz-tab" data-view="table">Table</button>
+        <button class="viz-tab" data-view="both">Both</button>
+      </div>
+    </div>
+    <div class="viz-placeholder" id="viz-placeholder">
+      <div class="vp-icon">⚙️</div>
+      <p class="vp-text">Enter a grammar and click <strong>Convert</strong></p>
+      <p class="vp-sub">Diagrams and tables will appear here</p>
+    </div>
+    <div class="viz-content hidden" id="viz-content">
+      <div class="viz-split" id="viz-split">
+        <div class="viz-pane" id="viz-source"></div>
+        <div class="viz-pane" id="viz-target"></div>
+      </div>
+    </div>
+  </main>
+
+  <aside class="panel panel-right">
+    <div class="panel-head">
+      <span class="ph-icon">📋</span>
+      <span class="ph-title">Conversion Steps</span>
+    </div>
+    <div class="steps-toggle-bar">
+      <button class="steps-toggle-btn" id="steps-toggle" disabled>
+        <span class="stb-text">Show Conversion Steps</span>
+        <span class="stb-count hidden" id="steps-count">0</span>
+        <span class="stb-arrow">▾</span>
+      </button>
+    </div>
+    <div class="steps-body hidden" id="steps-body">
+      <div class="steps-placeholder" id="steps-ph">Convert a grammar first to see the step-by-step explanation.</div>
+      <div id="steps-list"></div>
+    </div>
+    <div class="output-block hidden" id="output-block">
+      <div class="output-head">
+        <span id="output-label">Generated PDA</span>
+        <button class="copy-btn" id="copy-btn">Copy</button>
+      </div>
+      <pre class="output-text" id="output-text"></pre>
+    </div>
+    <div class="simulation-block hidden" id="simulation-block">
+      <div class="simulation-head">
+        <span>String Visualization</span>
+      </div>
+      <div class="simulation-body">
+        <div class="field-group">
+          <label class="field-label">Input String</label>
+          <input id="simulation-input" class="text-input" type="text" placeholder="Example: aaabbb" />
+          <p class="field-hint">Leave blank to test the empty string ε.</p>
+        </div>
+        <button class="secondary-btn" id="run-simulation-btn">
+          <span>Run Stack Visualization</span>
+          <span class="btn-arr">→</span>
+        </button>
+        <div class="simulation-summary hidden" id="simulation-summary"></div>
+        <div class="simulation-empty" id="simulation-empty">Choose a string to see how the PDA stack changes at each step.</div>
+        <div class="simulation-steps" id="simulation-steps"></div>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="/js/converter.js"></script>
+</body>
+</html>
